@@ -13,6 +13,7 @@ Each package below names the systems that it is for. Nix does not compare your m
 - [Use the flake in your configuration](#use-the-flake-in-your-configuration)
 - [Apps that update themselves](#apps-that-update-themselves)
 - [A new release](#a-new-release)
+- [A new nixpkgs](#a-new-nixpkgs)
 - [A new package](#a-new-package)
 
 ## Plays
@@ -126,6 +127,10 @@ git push
 ```
 
 `scripts/bump` takes each hash from the SHA-256 that GitHub gives for the file. If GitHub has no SHA-256 for a file, the script downloads the file and hashes it.
+
+## A new nixpkgs
+
+`flake.lock` pins nixpkgs to one commit of nixpkgs-unstable, so each build uses the same build tools. Each Monday, the Lock workflow points `flake.lock` at the newest nixpkgs-unstable. It runs the Check workflow with the new `flake.lock` first. If each package builds with it, the workflow commits the new `flake.lock`. To update at once, run the workflow by hand: Actions → Lock → Run workflow.
 
 ## A new package
 

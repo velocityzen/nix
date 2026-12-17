@@ -1,0 +1,99 @@
+# Each Monday, and when run by hand (Actions → Lock → Run workflow), points
+# flake.lock at the newest nixpkgs-unstable. The first run makes flake.lock.
+#
+# The Check workflow builds each package with the new flake.lock first, and
+# the lock is committed only if each build passes, so a change in nixpkgs
+# that breaks a build does not reach main. The commit is made through
+# GitHub's API, so GitHub signs it, and the workflow pushes nothing with git.
+name: Lock
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: lock
+
+jobs:
+  update:
+    name: Update flake.lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: nix flake update
+        id: update
+        run: |
+          nix flake update
+          if [ -n "$(git status --porcelain -- flake.lock)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            jq -r '"New nixpkgs-unstable: \(.nodes.nixpkgs.locked.rev)"' flake.lock >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "flake.lock has the newest nixpkgs-unstable." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the new flake.lock for Check
+        if: steps.update.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flake-lock
+          path: flake.lock
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    name: Check with the new flake.lock
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml
+    with:
+      lock: flake-lock
+
+  commit:
+    name: Commit flake.lock
+    needs: [update, check]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # To commit flake.lock through the contents API.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flake-lock
+
+      - name: Commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          rev=$(jq -r '.nodes.nixpkgs.locked.rev[0:7]' flake.lock)
+          day=$(date -u -d "@$(jq -r '.nodes.nixpkgs.locked.lastModified' flake.lock)" +%Y-%m-%d)
+
+          # The API needs the sha of the flake.lock that is on the branch,
+          # when there is one.
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/flake.lock?ref=$BRANCH" --jq '.sha // empty' 2>/dev/null || true)
+          args=(
+            -f message="flake.lock pins nixpkgs-unstable of $day, commit $rev, and each package builds with it."
+            -f content="$(base64 < flake.lock | tr -d '\n')"
+            -f branch="$BRANCH"
+          )
+          if [ -n "$sha" ]; then
+            args+=(-f sha="$sha")
+          fi
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/flake.lock" "${args[@]}" \
+            --jq '"\(.commit.sha[0:7]) \(.commit.message)"'

@@ -1,0 +1,19 @@
+{
+  "repo": "velocityzen/Runners",
+  "tag": "0.4.0",
+  "version": "0.4.0",
+  "files": {
+    "aarch64-darwin": {
+      "name": "runners-macos-arm64.tar.gz",
+      "hash": "sha256-KwJ38YvxBGX2hzZW4Quf3O6Fbabxw7lxFpr2vE69poI="
+    },
+    "aarch64-linux": {
+      "name": "runners-linux-aarch64.tar.gz",
+      "hash": "sha256-95Yr+LpPkY3Vvu05huLY5HTqQj906bE3HP+pA2hXO6I="
+    },
+    "x86_64-linux": {
+      "name": "runners-linux-x86_64.tar.gz",
+      "hash": "sha256-J2DlomARIEHdM8VDhdHOC/FPMSwuHD2RlJoGLlohlvA="
+    }
+  }
+}

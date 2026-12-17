@@ -1,0 +1,83 @@
+# Each day, and when run by hand (Actions → Bump → Run workflow), points each
+# package at the newest release of its app. scripts/latest finds the release,
+# and scripts/bump sets its tag, its version and the hash of each file, from
+# the SHA-256 that GitHub gives for it.
+#
+# Each bump is a commit of its own, made through GitHub's API, so GitHub signs
+# it, and the workflow pushes nothing with git. A commit made with the
+# workflow's token starts no workflow, so after a bump this one starts Check.
+# If scripts/latest finds no release for a package, the job bumps the others
+# and then fails, so the failure shows in Actions.
+name: Bump
+
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bump
+
+jobs:
+  bump:
+    name: Bump to the newest releases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # To commit each bump through the contents API.
+      actions: write # To start the Check workflow after a bump.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          bumped=
+          missed=
+          for sources in pkgs/*/sources.json; do
+            name=$(basename "$(dirname "$sources")")
+            current=$(jq -r .version "$sources")
+            if ! tag=$(scripts/latest "$name"); then
+              echo "::error title=No release found::$name"
+              missed="$missed $name"
+              continue
+            fi
+
+            # A newer release alone, never an older one, as when the newest is
+            # deleted.
+            latest=${tag#v}
+            newest=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)
+            if [ "$latest" = "$current" ] || [ "$newest" != "$latest" ]; then
+              echo "$name $current is the newest release."
+              continue
+            fi
+
+            scripts/bump "$name" "$tag"
+
+            title="$(printf '%s' "${name:0:1}" | tr '[:lower:]' '[:upper:]')${name:1}"
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$sources?ref=$BRANCH" --jq .sha)
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$sources" \
+              -f message="$title $latest, its newest release." \
+              -f content="$(base64 < "$sources" | tr -d '\n')" \
+              -f sha="$sha" \
+              -f branch="$BRANCH" \
+              --jq '"\(.commit.sha[0:7]) \(.commit.message)"'
+            bumped="$bumped $name $latest"
+          done
+
+          if [ -n "$bumped" ]; then
+            echo "Bumped:$bumped" >> "$GITHUB_STEP_SUMMARY"
+            gh workflow run check.yml --ref "$BRANCH"
+          else
+            echo "Each package has its newest release." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -n "$missed" ]; then
+            echo "No release found for:$missed" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

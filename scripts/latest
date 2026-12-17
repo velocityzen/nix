@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# scripts/latest NAME: prints the tag of the newest release of NAME that has
+# each file that pkgs/NAME/sources.json names. A draft or a pre-release does
+# not count, nor does a tag that is not a version such as 1.2.3 or v1.2.3.
+# It reads the releases from GitHub's API with gh.
+set -euo pipefail
+
+usage() {
+  echo "usage: scripts/latest NAME, such as scripts/latest runners" >&2
+  exit 2
+}
+[ $# -eq 1 ] || usage
+name=$1
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+sources="$root/pkgs/$name/sources.json"
+if [ ! -f "$sources" ]; then
+  echo "there is no package $name" >&2
+  exit 2
+fi
+repo=$(jq -r .repo "$sources")
+
+# gh gives each page of releases as an array, and --slurp makes one list of
+# them. A release counts when it has each file, its version in the name.
+found=$(gh api --paginate "repos/$repo/releases?per_page=100" | jq -r --slurp --slurpfile sources "$sources" '
+  [$sources[0].files[].name] as $names
+  | add // []
+  | .[]
+  | select((.draft or .prerelease) | not)
+  | select(.tag_name | test("^v?[0-9]+(\\.[0-9]+)+$"))
+  | (.tag_name | ltrimstr("v")) as $version
+  | select([$names[] | split("{version}") | join($version)] - [.assets[].name] == [])
+  | "\($version)\t\(.tag_name)"
+')
+if [ -z "$found" ]; then
+  echo "$repo has no release with each file of $name" >&2
+  exit 1
+fi
+sort -V <<<"$found" | tail -n 1 | cut -f 2

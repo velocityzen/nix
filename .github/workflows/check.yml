@@ -1,0 +1,66 @@
+# Evaluates the flake for each system, and builds each package on a runner of
+# a system it is for. On macOS it also makes sure that each app keeps the
+# signature that its release gave it. It runs on each push to main, on each
+# pull request, and when the Bump workflow commits a new release.
+#
+# The macOS build of Runners is not built here. Its install check runs it,
+# and it needs macOS 27, which the macos-26 runner does not have.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    name: Evaluate the flake
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: nix flake check
+        run: nix flake check --all-systems --print-build-logs
+
+  build:
+    name: Build on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            packages: runners
+          - runner: ubuntu-24.04-arm
+            packages: runners
+          - runner: macos-26
+            packages: archives plays wool
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Build
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          shopt -s nullglob
+          for package in $PACKAGES; do
+            out=$(nix build --print-build-logs --no-link --print-out-paths ".#$package")
+            echo "$package: $out"
+            for app in "$out"/Applications/*.app; do
+              codesign --verify --deep --strict --verbose=2 "$app"
+            done
+          done

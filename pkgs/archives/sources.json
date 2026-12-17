@@ -1,0 +1,11 @@
+{
+  "repo": "velocityzen/Archives",
+  "tag": "0.8.0",
+  "version": "0.8.0",
+  "files": {
+    "aarch64-darwin": {
+      "name": "Archives.dmg",
+      "hash": "sha256-Fqb7Ut+en1bKRg90eZltLLPqgmjhLCnDGUol6xk7u+c="
+    }
+  }
+}

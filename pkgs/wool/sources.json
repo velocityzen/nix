@@ -1,0 +1,11 @@
+{
+  "repo": "velocityzen/Wool",
+  "tag": "1.4.0",
+  "version": "1.4.0",
+  "files": {
+    "aarch64-darwin": {
+      "name": "Wool.dmg",
+      "hash": "sha256-IFwPy9QCfR1x5y77Xl59AoVG9Y8FraZlBHf9KkWMz6s="
+    }
+  }
+}

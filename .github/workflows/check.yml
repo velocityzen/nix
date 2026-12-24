@@ -5,8 +5,9 @@
 # workflow calls it with a new flake.lock, which it builds with in place of
 # the one in the repo.
 #
-# The macOS build of Runners is not built here. Its install check runs it,
-# and it needs macOS 27, which the macos-26 runner does not have.
+# The macOS builds of Runners and App Stores are not built here. Their install
+# checks run them, and they need macOS 27, which the macos-26 runner does not
+# have.
 name: Check
 
 on:
@@ -53,9 +54,9 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-24.04
-            packages: runners
+            packages: appstores runners
           - runner: ubuntu-24.04-arm
-            packages: runners
+            packages: appstores runners
           - runner: macos-26
             packages: archives plays wool
     runs-on: ${{ matrix.runner }}

@@ -10,6 +10,7 @@ Each package below names the systems that it is for. Nix does not compare your m
 - [Wool](#wool)
 - [Archives](#archives)
 - [Runners](#runners)
+- [App Stores](#app-stores)
 - [Use the flake in your configuration](#use-the-flake-in-your-configuration)
 - [Apps that update themselves](#apps-that-update-themselves)
 - [A new release](#a-new-release)
@@ -74,6 +75,24 @@ nix run github:velocityzen/nix#runners
 
 For Apple silicon with macOS 27 or later, and for Linux on x86_64 and aarch64. On an older Mac, the build fails, because its last step runs `runners --version`.
 
+## App Stores
+
+<img src="docs/images/appstores.svg" width="96" alt="App Stores">
+
+[App Stores](https://github.com/velocityzen/appstores) is a command line tool that shows the releases, downloads, crashes and reviews of all your App Store apps.
+
+```bash
+nix profile install github:velocityzen/nix#appstores
+```
+
+To run it once without installing it:
+
+```bash
+nix run github:velocityzen/nix#appstores
+```
+
+For Apple silicon with macOS 27 or later, and for Linux on x86_64 and aarch64. On an older Mac, the build fails, because its last step runs `appstores --version`.
+
 ## Use the flake in your configuration
 
 Add the flake as an input of your own flake:
@@ -88,7 +107,7 @@ Add the flake as an input of your own flake:
 }
 ```
 
-Then add its overlay to nixpkgs. The overlay gives `pkgs` the packages `plays`, `wool`, `archives` and `runners`. This nix-darwin module gets `inputs` from `specialArgs`:
+Then add its overlay to nixpkgs. The overlay gives `pkgs` the packages `plays`, `wool`, `archives`, `runners` and `appstores`. This nix-darwin module gets `inputs` from `specialArgs`:
 
 ```nix
 { inputs, pkgs, ... }:
@@ -99,6 +118,7 @@ Then add its overlay to nixpkgs. The overlay gives `pkgs` the packages `plays`, 
     wool
     archives
     runners
+    appstores
   ];
 }
 ```

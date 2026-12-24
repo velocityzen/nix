@@ -1,0 +1,19 @@
+{
+  "repo": "velocityzen/appstores",
+  "tag": "0.1.0",
+  "version": "0.1.0",
+  "files": {
+    "aarch64-darwin": {
+      "name": "appstores-macos-arm64.tar.gz",
+      "hash": "sha256-BACu2CVRSZIxkgfsOrj3r//X5Gui9U/cLne9DzKicQo="
+    },
+    "aarch64-linux": {
+      "name": "appstores-linux-aarch64.tar.gz",
+      "hash": "sha256-idMxE+VA9cZVbVj6Foc1ARQGEP2tEry2Z2Gn2u86QM4="
+    },
+    "x86_64-linux": {
+      "name": "appstores-linux-x86_64.tar.gz",
+      "hash": "sha256-naQHJ85meNJmGf21323Bfc7Kgzb/phSQIA4a84K8Pqs="
+    }
+  }
+}

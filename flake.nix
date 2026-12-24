@@ -26,7 +26,7 @@
       overlays.default = final: prev: packagesFor final;
 
       # The packages for each system that they build on: the apps on macOS
-      # alone, Runners on macOS and Linux.
+      # alone, Runners and App Stores on macOS and Linux.
       packages = lib.genAttrs systems (
         system:
         let

@@ -1,11 +1,11 @@
 {
   "repo": "velocityzen/Plays",
-  "tag": "0.10.0",
-  "version": "0.10.0",
+  "tag": "0.11.0",
+  "version": "0.11.0",
   "files": {
     "aarch64-darwin": {
       "name": "Plays-{version}-macos-aarch64.dmg",
-      "hash": "sha256-Z50unRHh/ARorIGC1LEASVz4Ybwbj1sIKKupQJsJEsI="
+      "hash": "sha256-GBsFUipeYPEQK9RfmCLifc7zmTRizDcMFJqH6bkBWeY="
     }
   }
 }

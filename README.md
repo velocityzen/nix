@@ -11,6 +11,7 @@ Each package below names the systems that it is for. Nix does not compare your m
 - [Archives](#archives)
 - [Runners](#runners)
 - [App Stores](#app-stores)
+- [Files](#files)
 - [Use the flake in your configuration](#use-the-flake-in-your-configuration)
 - [Apps that update themselves](#apps-that-update-themselves)
 - [A new release](#a-new-release)
@@ -93,6 +94,24 @@ nix run github:velocityzen/nix#appstores
 
 For Apple silicon with macOS 27 or later, and for Linux on x86_64 and aarch64. On an older Mac, the build fails, because its last step runs `appstores --version`.
 
+## Files
+
+<img src="docs/images/files.svg" width="96" alt="Files">
+
+[Files](https://github.com/velocityzen/files) is a command line tool that compares, copies and syncs folders, and sorts photos, music and videos by their tags.
+
+```bash
+nix profile install github:velocityzen/nix#files
+```
+
+To run it once without installing it:
+
+```bash
+nix run github:velocityzen/nix#files
+```
+
+For Apple silicon with macOS 27 or later, and for Linux on x86_64 and aarch64. On an older Mac, the build fails, because its last step runs `files --version`.
+
 ## Use the flake in your configuration
 
 Add the flake as an input of your own flake:
@@ -107,7 +126,7 @@ Add the flake as an input of your own flake:
 }
 ```
 
-Then add its overlay to nixpkgs. The overlay gives `pkgs` the packages `plays`, `wool`, `archives`, `runners` and `appstores`. This nix-darwin module gets `inputs` from `specialArgs`:
+Then add its overlay to nixpkgs. The overlay gives `pkgs` the packages `plays`, `wool`, `archives`, `runners`, `appstores` and `files`. This nix-darwin module gets `inputs` from `specialArgs`:
 
 ```nix
 { inputs, pkgs, ... }:
@@ -119,6 +138,7 @@ Then add its overlay to nixpkgs. The overlay gives `pkgs` the packages `plays`, 
     archives
     runners
     appstores
+    files
   ];
 }
 ```

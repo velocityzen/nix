@@ -1,0 +1,19 @@
+{
+  "repo": "velocityzen/files",
+  "tag": "2.0.0",
+  "version": "2.0.0",
+  "files": {
+    "aarch64-darwin": {
+      "name": "files-macos-arm64.tar.gz",
+      "hash": "sha256-1zxPNiaUbEGu1edJ9jKbse8TxwBMoKPUwbDMqOtUvCY="
+    },
+    "aarch64-linux": {
+      "name": "files-linux-aarch64.tar.gz",
+      "hash": "sha256-9LC4Y53svw9t+rdCbBis0xoCK0Xxe4ngtBQU82UYFs4="
+    },
+    "x86_64-linux": {
+      "name": "files-linux-x86_64.tar.gz",
+      "hash": "sha256-J64Nc+eZmjmX4rQHXGSgWOg7f4ifelhDJCO9a+yeuwg="
+    }
+  }
+}
